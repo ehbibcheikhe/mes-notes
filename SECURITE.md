@@ -1,1 +1,38 @@
+
 # Registre des failles
+
+## Acteurs
+
+**Légitimes**
+- Étudiant : consulte ses notes et sa moyenne.
+- Enseignant : saisit et modifie les notes.
+- Administrateur : gère les comptes et le serveur.
+
+**Attaquants potentiels**
+- Étudiant malveillant : veut modifier ses notes ou lire celles des autres.
+- Attaquant externe : veut voler des comptes ou des données.
+- Pirate sur le Wi-Fi public : espionne ou détourne le trafic.
+- Dépendance compromise (paquet npm) : code malveillant introduit dans le projet.
+
+## Biens à protéger (du plus au moins sensible)
+
+1. Mots de passe et comptes (étudiants, enseignants).
+2. Intégrité des notes (qu'elles ne soient pas modifiées sans droit).
+3. Confidentialité des notes et des moyennes de chaque étudiant.
+4. Droits d'accès de l'espace enseignant.
+5. Disponibilité du service (l'application doit rester accessible).
+
+## Points d'entrée
+
+- Page de connexion (index.html) : identifiants.
+- Espace enseignant (saisie.html) : saisie des notes.
+- API (/api/matieres, etc.) : requêtes directes sans passer par le site.
+- Paramètres d'URL (ex. ?annee=2026) : valeurs modifiables par l'utilisateur.
+- Réseau : DNS et Wi-Fi public, où le trafic peut être intercepté ou détourné.
+- Dépendances : `npm install` exécute du code tiers (chaîne d'approvisionnement). `npm audit` a affiché 0 vulnerabilities, ce qui ne prouve pas que le projet soit sûr.
+
+## Scénarios d'attaque
+
+1. Un étudiant essaie de modifier sa note en appelant directement l'API ou en accédant à saisie.html sans être enseignant.
+2. Un attaquant sur le Wi-Fi d'un café falsifie les réponses DNS pour rediriger l'étudiant vers un faux site de connexion et voler son mot de passe.
+3. Un attaquant publie ou compromet un paquet npm utilisé par le projet pour exécuter du code malveillant lors de `npm install`.
