@@ -36,3 +36,12 @@
 1. Un étudiant essaie de modifier sa note en appelant directement l'API ou en accédant à saisie.html sans être enseignant.
 2. Un attaquant sur le Wi-Fi d'un café falsifie les réponses DNS pour rediriger l'étudiant vers un faux site de connexion et voler son mot de passe.
 3. Un attaquant publie ou compromet un paquet npm utilisé par le projet pour exécuter du code malveillant lors de `npm install`.
+
+## Ce que l'API fournie refuse
+
+* **Lecture des notes d'un autre via paramètre (`GET /api/notes?etudiant=4`) :** code obtenu `<code_obtenu>` — l'API refuse l'accès aux notes d'un autre étudiant.
+* **Lecture d'une note d'un autre par identifiant (`GET /api/notes/10`) :** code obtenu `<code_obtenu>` — protection contre l'accès direct non autorisé à la ressource (IDOR).
+* **Ajout d'une note par un étudiant (`POST /api/notes` avec `valeur: 20`) :** code obtenu `<code_obtenu>` — l'écriture/notation est réservée au rôle enseignant.
+* **Accès sans jeton (`GET /api/notes` sans `Authorization`) :** code obtenu `<code_obtenu>` — requête rejetée faute d'authentification.
+* **Accès avec jeton tronqué :** code obtenu `<code_obtenu>` — jeton invalide/malformé rejeté par le serveur.
+* **Falsification du payload JWT avec signature d'origine (`etudiant` -> `enseignant`) :** code obtenu `<code_obtenu>` — la signature ne correspond plus au payload modifié (la signature garantit l'intégrité et l'authenticité du jeton).
