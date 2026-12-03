@@ -94,3 +94,15 @@ comme du texte et le JavaScript ne s'exécute plus.
 
 Correction de la vulnérabilité XSS dans notes.js.
 
+
+
+## Temps réel
+**Risque :** EventSource ne peut pas envoyer l'en-tête Authorization ; le jeton passe donc
+dans l'URL (?jeton=…). Une URL est enregistrée dans : les journaux du serveur, les journaux
+des proxys/reverse proxys, l'historique du navigateur, les favoris, et l'en-tête Referer.
+Quiconque lit ces journaux peut rejouer le jeton (vérifié avec curl : 200 + notes).
+**Solutions :**
+1. Cookie HttpOnly + SameSite (+ Secure) : le navigateur l'envoie seul, JavaScript ne peut pas le lire.
+2. Ticket à usage unique valable quelques secondes : le front l'obtient via un appel
+   authentifié (POST /api/flux/ticket) et le met dans l'URL ; le serveur le détruit
+   après la première utilisation, donc le copier plus tard ne sert à rien.
