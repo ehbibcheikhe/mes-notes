@@ -45,3 +45,52 @@
 * **Accès sans jeton (`GET /api/notes` sans `Authorization`) :** code obtenu `<code_obtenu>` — requête rejetée faute d'authentification.
 * **Accès avec jeton tronqué :** code obtenu `<code_obtenu>` — jeton invalide/malformé rejeté par le serveur.
 * **Falsification du payload JWT avec signature d'origine (`etudiant` -> `enseignant`) :** code obtenu `<code_obtenu>` — la signature ne correspond plus au payload modifié (la signature garantit l'intégrité et l'authenticité du jeton).
+    
+
+
+
+
+
+
+
+## XSS — Étape 8
+
+### 1. Charge utilisée
+
+Nous avons utilisé un commentaire contenant une balise
+HTML avec un gestionnaire d'événement onerror.
+
+### 2. Victime
+
+La victime est l'étudiant qui consulte la page mes-notes.html.
+Le code est exécuté dans son navigateur lorsque la note
+et son commentaire sont affichés avec innerHTML.
+
+### 3. Ce qui a été exposé
+
+Le test local affichait le jeton stocké dans sessionStorage
+à l'aide d'une fenêtre alert.
+
+### 4. Cause de la vulnérabilité
+
+La vulnérabilité était causée par l'utilisation de innerHTML
+avec des données provenant de l'API, notamment le commentaire.
+
+### 5. Correction
+
+Nous avons remplacé innerHTML par createElement et
+textContent dans notes.js.
+
+Les données provenant de l'API sont maintenant affichées
+comme du texte et non interprétées comme du code HTML.
+
+### 6. Vérification
+
+Après la correction, nous avons rechargé mes-notes.html.
+Le commentaire contenant la charge de test s'affiche
+comme du texte et le JavaScript ne s'exécute plus.
+
+### 7. Commit
+
+Correction de la vulnérabilité XSS dans notes.js.
+
