@@ -106,3 +106,31 @@ Quiconque lit ces journaux peut rejouer le jeton (vérifié avec curl : 200 + no
 2. Ticket à usage unique valable quelques secondes : le front l'obtient via un appel
    authentifié (POST /api/flux/ticket) et le met dans l'URL ; le serveur le détruit
    après la première utilisation, donc le copier plus tard ne sert à rien.
+
+
+
+
+
+## Temps réel (Server-Sent Events - SSE)
+* **Risque :** L'API `EventSource` du navigateur ne permet pas d'envoyer l'en-tête HTTP `Authorization`. Le jeton d'authentification est donc passé en clair dans l'URL (`/api/flux?jeton=...`).
+* **Endroits où l'URL est enregistrée :** Journaux d'accès (logs) du serveur web et des proxys, historique de navigation du client, et en-tête HTTP `Referer` si des ressources externes sont chargées. Quiconque accède à ces journaux peut usurper l'identité de l'utilisateur.
+* **Solutions :** 
+  1. Utiliser un cookie de session sécurisé avec les attributs `HttpOnly` et `SameSite=Strict`.
+  2. Générer un ticket aléatoire à usage unique (one-time token) valable uniquement quelques secondes, échangé via une requête `POST` authentifiée par en-tête avant d'ouvrir le flux SSE.
+
+## Injection SQL (API Java)
+* **Route vulnérable :** `GET /api/notes?etudiant=...`
+* **Charges utiles (Payloads) testées :**
+  * `etudiant=abc` : A révélé une erreur SQL brute (`500`) exposant la syntaxe de la requête et le type de base de données (H2).
+  * `etudiant=3 OR 1=1` : A contourné le filtre `WHERE` et renvoyé toutes les notes de tous les étudiants de la base.
+  * `etudiant=0 UNION SELECT 1,2,3,4, CURRENT_USER` : A permis d'extraire le nom de l'utilisateur de la base de données (`SA`) dans le champ `commentaire` (un attaquant aurait pu lire d'autres tables système).
+* **Correction :** Séparation des accès aux données dans `NoteDao`, validation stricte du paramètre en entier (`Integer.parseInt` renvoyant une erreur `400` en cas d'échec), utilisation exclusive de requêtes paramétrées (`PreparedStatement` avec `setInt`), et masquage des détails d'erreurs SQL derrière un message générique `500` (« Erreur interne. »).
+* **Commit de correction :** `"Séance 6: Servlets, JDBC et JSP, injection SQL corrigée"`
+
+## XSS côté serveur (JSP)
+* **Vulnérabilité :** L'affichage direct des commentaires via `${n.commentaire}` dans `releve.jsp` n'échappe pas les caractères HTML. L'injection de `<img src=x onerror="alert('XSS')">` provoque l'exécution de code JavaScript arbitraire chez quiconque consulte le relevé.
+* **Correction :** Utilisation systématique de la balise JSTL `<c:out value="${n.commentaire}"/>` qui convertit automatiquement les caractères spéciaux (`<`, `>`, `&`, `"`) en entités HTML inoffensives.
+
+## Notre API : reste à faire
+* **État actuel :** Actuellement, notre API Java (`/api/matieres`, `/api/notes`, `/releve`) n'effectue aucune vérification d'authentification ni d'autorisation : tout appel sans jeton reçoit une réponse `200` (ou `302` lors d'un ajout).
+* **Comparaison avec la séance 2 (Attaque 1) :** Cela reproduit exactement la faille IDOR / défaut de contrôle d'accès de la séance 2 : n'importe quel utilisateur anonyme peut lire les notes de n'importe quel étudiant en changeant simplement le paramètre `etudiant=...`, ou même ajouter des notes sans être enseignant. Il reste donc à implémenter un filtre (`@WebFilter`) pour valider le jeton JWT et vérifier les rôles (`enseignant` / `etudiant`).
