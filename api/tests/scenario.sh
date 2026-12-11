@@ -116,3 +116,58 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -d "etudiant=3&matiereId=1&valeur=
 verifier_code "POST /releve (note valide)" "302" "$code"
 
 echo "--- Tous les tests de l'API Java ont réussi ! ---"
+
+
+
+
+
+B3="http://localhost:8081"
+
+echo "=== Tests API Spring (TP 7) ==="
+
+# 1. Trois lectures (200)
+curl -fsS "$B3/api/notes?etudiant=3" > /dev/null
+curl -fsS "$B3/api/notes/1" > /dev/null
+curl -fsS "$B3/api/etudiants/3/moyenne" > /dev/null
+
+# 2. Deux paramètres refusés (400)
+code=$(curl -s -o /dev/null -w "%{http_code}" "$B3/api/notes?etudiant=abc")
+test "$code" -eq 400
+
+code=$(curl -s -o /dev/null -w "%{http_code}" --get --data-urlencode "etudiant=3 OR 1=1" "$B3/api/notes")
+test "$code" -eq 400
+
+# 3. POST valide (201) + récupération de l'ID créé
+created_json=$(curl -fsS -w "\n%{http_code}" -X POST "$B3/api/notes" \
+  -H "Content-Type: application/json" \
+  -d '{"etudiantId":4,"matiereId":2,"valeur":14.5,"commentaire":"Bien"}')
+code=$(echo "$created_json" | tail -n1)
+test "$code" -eq 201
+new_id=$(echo "$created_json" | head -n1 | sed -n 's/.*"id"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p')
+
+# 4. Note 25 (400) et JSON mal formé (400)
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$B3/api/notes" \
+  -H "Content-Type: application/json" \
+  -d '{"etudiantId":4,"matiereId":1,"valeur":25}')
+test "$code" -eq 400
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$B3/api/notes" \
+  -H "Content-Type: application/json" \
+  -d '{"etudiantId":4,')
+test "$code" -eq 400
+
+# 5. PATCH (200), DELETE (204), puis second DELETE (404)
+if [ -n "$new_id" ]; then
+  code=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH "$B3/api/notes/$new_id" \
+    -H "Content-Type: application/json" \
+    -d '{"valeur":16}')
+  test "$code" -eq 200
+
+  code=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE "$B3/api/notes/$new_id")
+  test "$code" -eq 204
+
+  code=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE "$B3/api/notes/$new_id")
+  test "$code" -eq 404
+fi
+
+echo "OK: scénario Spring validé."
