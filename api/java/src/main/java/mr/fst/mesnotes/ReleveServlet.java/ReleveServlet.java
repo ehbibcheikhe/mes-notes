@@ -77,6 +77,4 @@ public class ReleveServlet extends HttpServlet {
         }
     }
 }
-```[cite: 6, 7]
 
-Est-ce que le rôle de cette classe est plus clair maintenant ? N'hésite pas si tu as une question sur une ligne précise de ce code !
