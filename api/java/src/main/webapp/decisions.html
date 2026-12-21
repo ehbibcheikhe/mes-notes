@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Décisions des réclamations</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="barre">
+        <p class="logo">Mes notes</p>
+        <nav>
+            <a href="decisions.html">Décisions</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Réclamations à traiter</h1>
+        <p id="message" role="status" aria-live="polite"></p>
+
+        <div class="filtre">
+            <label for="matiere">Filtrer par matière</label>
+            <select id="matiere">
+                <option value="">Toutes les matières</option>
+            </select>
+        </div>
+
+        <section id="cartes" aria-label="Réclamations ouvertes"></section>
+    </main>
+
+    <footer>FST — Master sécurité — 2026</footer>
+
+    <script src="js/modele-decisions.js" defer></script>
+    <script src="js/vue-decisions.js" defer></script>
+    <script src="js/controleur-decisions.js" defer></script>
+</body>
+</html>
